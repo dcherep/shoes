@@ -72,7 +72,7 @@ class TovarItems(Base):
     id = Column(Integer, primary_key=True, index=True)
     tovar_id=Column(Integer,ForeignKey("tovars.id"),nullable=False )
     size_id=Column(Integer,ForeignKey("sizes.id"),nullable=False )
-    amount=Column(String,nullable=False)
+    amount=Column(Integer,nullable=False)
     size = relationship("Size", lazy="joined")
 
 class Orders(Base):
@@ -89,7 +89,7 @@ class OrdersItems(Base):
     order_id=Column(Integer,ForeignKey("orders.id"),nullable=False )
     tovar_id=Column(Integer,ForeignKey("tovars.id"),nullable=False )
     size_id=Column(Integer,ForeignKey("sizes.id"),nullable=False )
-    amount=Column(String,nullable=False)
+    amount=Column(Integer,nullable=False)
     price=Column(Float,nullable=False )
     orders=relationship("Orders", lazy="joined")
     tovar=relationship("Tovars", lazy="joined")

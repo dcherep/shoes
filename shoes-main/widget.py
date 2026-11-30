@@ -28,6 +28,12 @@ class Widget(QWidget):
         #загружаем товары
         self.load_tovars()
 
+        self.ui.comboBox.clear()
+        self.ui.comboBox.addItem("Все категории")
+        with Session(engine) as db:
+            for c in db.query(Category).all():
+                self.ui.comboBox.addItem(c.name)
+
         #создаем модель  и привязываем ее к QListView
         self.model = QStandardItemModel()
         self.ui.listView.setModel(self.model)
@@ -46,12 +52,48 @@ class Widget(QWidget):
         self.ui.pushButton_2.clicked.connect(self.create_order)
         self.ui.pushButton_3.clicked.connect(self.show_order)
 
+        self.show_guest()  
+
+    def show_guest(self):
+        self.ui.label.setText('Не авторизован')
+        self.ui.pushButton.setText('Войти')
+        self.ui.frame_2.hide()
+        self.ui.pushButton_2.hide()
+        self.ui.pushButton_3.hide()
+
+            # сброс фильтров
+        self.ui.comboBox.setCurrentIndex(0)      # «Все категории»
+        self.ui.lineEdit.clear()
+        self.ui.radioButton.setChecked(True)     # «Без сортировки»
+
+        # очистка корзины
+        self.model.clear()
+
+    def load(self):
+        if self.user.role.id == 1:
+            self.ui.frame_2.show()
+            self.ui.pushButton_2.show()
+            self.ui.pushButton_3.show()
+            self.ui.gridLayout.setColumnStretch(0, 2)
+        elif self.user.role.id == 2:
+            self.ui.frame_2.show()
+            self.ui.pushButton_2.show()
+            self.ui.pushButton_3.show()
+            self.ui.gridLayout.setColumnStretch(0, 2)
+        elif self.user.role.id == 3:
+            self.ui.frame_2.show()
+            self.ui.pushButton_2.show()
+            self.ui.pushButton_3.hide()
+            self.ui.gridLayout.setColumnStretch(0, 2)
+            self.ui.gridLayout.setColumnStretch(1, 5)
+
     #открываем список заказов
-    def show_order(self,item):
+    def show_order(self):
         #если окно ещё не создано - создаём его
         if self.zakaz_window is None:
-            self.zakaz_window = Zakaz()
-            self.zakaz_window.show()
+            self.zakaz_window = Zakaz(self)
+        self.zakaz_window.load_orders()
+        self.zakaz_window.show()
 
 
     #создание заказа
@@ -117,6 +159,8 @@ class Widget(QWidget):
         self.ui.pushButton.setText('Войти')
 
         self.ui.frame_2.setEnabled(False)
+        self.show_guest() 
+        self.load_tovars()
 
     #авторизация прошла
     def login_success(self,user):
@@ -125,6 +169,7 @@ class Widget(QWidget):
         self.ui.pushButton.setText('Выйти')
         #показываем виджет бокс
         self.ui.frame_2.setEnabled(True)
+        self.load()
 
     #загружаем список товаров
     def load_tovars(self):
@@ -138,16 +183,16 @@ class Widget(QWidget):
             if current_cat != "Все категории" and current_cat != "":
                 tovary = [t for t in tovary if t.category and t.category.name == current_cat]
 
-            # total_count = sum(t.items.amount)
+            #ctotal_count = sum(t.items.amount)
             #сортировка
             if self.ui.radioButton_2.isChecked():
                 tovary = sorted(tovary, key=lambda t: t.price)
             elif self.ui.radioButton_3.isChecked():
                 tovary = sorted(tovary, key=lambda t: t.price, reverse=True)
             elif self.ui.radioButton_4.isChecked():
-                tovary = sorted(tovary, key=lambda t: total_count)
+                tovary = sorted(tovary, key=lambda t: sum(int(i.amount) for i in t.items))
             elif self.ui.radioButton_5.isChecked():
-                tovary = sorted(tovary, key=lambda t: total_count, reverse=True)
+                tovary = sorted(tovary, key=lambda t: sum(int(i.amount) for i in t.items), reverse=True)
 
             #поиск
             search = self.ui.lineEdit.text().strip().lower()

@@ -10,8 +10,9 @@ from order_info import OrderInfo
 
 class Zakaz(QWidget):
     #add = Signal(Tovars,Size,int,float)
-    def __init__(self, parent=None):
+    def __init__(self,main_window, parent=None):
         super().__init__(parent)
+        self.main = main_window
         #загружаем UI
         loader = QUiLoader()
         self.ui = loader.load("zakaz.ui", self)
@@ -32,7 +33,9 @@ class Zakaz(QWidget):
 
         self.load_orders()
         self.ui.pushButton.clicked.connect(self.close)
-        #self.ui.pushButton_2.clicked.connect(self.)
+        #self.ui.pushButton_2.clicked.connect(self.add_order)
+
+    #def add_order(self):
 
     def order_clicked(self, index):
         #переходим к ячейке первого столбца (индекс 0) в выбранной строке,
