@@ -80,7 +80,7 @@ class Info(QWidget):
         for item in tovar.order_items:
             if first_day_prev <= item.orders.date <= last_day_prev:
                 has_in_prev_month = True
-                print(item.order.date)
+                print(item.orders.date)
                 break
         if has_in_prev_month is True:
             self.ui.lbl_price.setText(f'{tovar.price} руб)')

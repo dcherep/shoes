@@ -4,6 +4,10 @@ from PySide6.QtGui import QPixmap,QIcon,QStandardItemModel, QStandardItem
 from sqlalchemy.orm import Session
 from PySide6.QtCore import Qt, Signal
 from models import create, engine,Tovars,Size,TovarItems,Orders,OrdersItems,User
+from info import Info
+#from widget import Widget
+
+
 
 class OrderInfo(QWidget):
     add = Signal(Orders,Size,int,float)
@@ -17,6 +21,8 @@ class OrderInfo(QWidget):
         #логотип фирмы загружаем
         self.setWindowIcon(QIcon('Чудо Обувь.ico'))
         self.load_users()
+        self.main_window=None
+
 
         self.model = QStandardItemModel()
         self.model.setHorizontalHeaderLabels(["Товар","Размер","Количество","Цена"])
@@ -28,10 +34,15 @@ class OrderInfo(QWidget):
 
 
         self.ui.pushButton.clicked.connect(self.close)
-        #self.ui.pushButton_2.clicked.connect(self.)
+        self.ui.pushButton_2.clicked.connect(self.add_tovar_in_order)
         #self.ui.pushButton_3.clicked.connect(self.edit_order)
 
-    #def edit_order(self,order):
+    #добавить товар в заказ
+    def add_tovar_in_order(self):
+        self.main_window.show()
+
+
+
     def load_orders_item(self, order):
         self.model.clear()
         with Session(engine) as db:

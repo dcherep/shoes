@@ -58,13 +58,10 @@ class Widget(QWidget):
         self.ui.label.setText('Не авторизован')
         self.ui.pushButton.setText('Войти')
         self.ui.frame_2.hide()
-        self.ui.pushButton_2.hide()
-        self.ui.pushButton_3.hide()
 
-            # сброс фильтров
-        self.ui.comboBox.setCurrentIndex(0)      # «Все категории»
-        self.ui.lineEdit.clear()
-        self.ui.radioButton.setChecked(True)     # «Без сортировки»
+        # сброс фильтров
+        self.ui.comboBox.setCurrentIndex(0)
+        self.ui.lineEdit.clear()   
 
         # очистка корзины
         self.model.clear()
