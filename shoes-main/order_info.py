@@ -41,11 +41,8 @@ class OrderInfo(QWidget):
 
     #добавить товар в заказ
     def add_tovar(self):
-        if self.current_order is None:
-            return
-        self.main.open_for_order(self.current_order)
+        self.main.add_tovar(self.current_order)
         self.close()
-
 
 
     def load_orders_item(self, order):
