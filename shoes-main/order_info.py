@@ -11,7 +11,7 @@ from info import Info
 
 class OrderInfo(QWidget):
     add = Signal(Orders,Size,int,float)
-    def __init__(self, parent=None):
+    def __init__(self,main_window=None, parent=None):
         super().__init__(parent)
         #загружаем UI
         loader = QUiLoader()
@@ -21,7 +21,9 @@ class OrderInfo(QWidget):
         #логотип фирмы загружаем
         self.setWindowIcon(QIcon('Чудо Обувь.ico'))
         self.load_users()
-        self.main_window=None
+        self.main=main_window
+        self.current_order=None
+
 
 
         self.model = QStandardItemModel()
@@ -34,12 +36,15 @@ class OrderInfo(QWidget):
 
 
         self.ui.pushButton.clicked.connect(self.close)
-        self.ui.pushButton_2.clicked.connect(self.add_tovar_in_order)
+        self.ui.pushButton_2.clicked.connect(self.add_tovar)
         #self.ui.pushButton_3.clicked.connect(self.edit_order)
 
     #добавить товар в заказ
-    def add_tovar_in_order(self):
-        self.main_window.show()
+    def add_tovar(self):
+        if self.current_order is None:
+            return
+        self.main.open_for_order(self.current_order)
+        self.close()
 
 
 
@@ -72,6 +77,7 @@ class OrderInfo(QWidget):
 
 
     def show_window(self, order):
+        self.current_order=order
         #выводим данные заказа
         self.ui.label.setText(f'Заказ № {order.id}')
         self.ui.dateEdit.setDate(order.date)

@@ -20,6 +20,7 @@ class Widget(QWidget):
         self.info_window=None
         self.zakaz_window=None
         self.user=None
+        self.add_tovar_in_order = None
         self.setWindowIcon(QIcon('Чудо Обувь.ico'))
         self.setWindowTitle('Обувной магазин')
         #создаем таблицы если их еще нет
@@ -53,6 +54,10 @@ class Widget(QWidget):
         self.ui.pushButton_3.clicked.connect(self.show_order)
 
         self.show_guest()  
+
+    def open_for_order(self,order):
+        self.add_tovar_in_order = order
+        self.show()
 
     def show_guest(self):
         self.ui.label.setText('Не авторизован')
@@ -138,6 +143,12 @@ class Widget(QWidget):
 
 
     def add_tovar(self, t, s, a,p):
+        if self.add_tovar_in_order is not None:
+            with Session(engine) as db:
+                db.add(OrdersItems(order_id=self.add_tovar_in_order.id, tovar_id=t.id, size_id=s.id,price=p))
+                db.commit()
+                self.add_tovar_in_order=None
+                return
         item = QStandardItem(t.name)
         item.setData({"tovar": t, "size":s,"amount": a,"price": p})#сохраняем словарь
         self.model.appendRow(item)
