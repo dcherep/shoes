@@ -144,9 +144,17 @@ class Widget(QWidget):
         if self.order_for_tovar is not None:
             with Session(engine) as db:
                 db.add(OrdersItems(order_id=self.order_for_tovar.id,tovar_id=t.id,size_id=s.id,amount=a,price=p))
+                tovar_item = db.query(TovarItems).filter_by(tovar_id=t.id, size_id=s.id).first()
+                # уменьшаем количество товара на складе
+                tovar_item.amount -= a
+                db.add(tovar_item)
                 db.commit()
+            #режим добавления товара в заказ
+            order = self.order_for_tovar
+            #отключение режима
             self.order_for_tovar = None
-            QMessageBox.information(self,'Успех','Товар добавлен в заказ')
+            QMessageBox.information(self, 'Успех', 'Товар добавлен в заказ')
+            self.zakaz_window.order_window.show_window(order)
             return
         item = QStandardItem(t.name)
         item.setData({"tovar": t, "size":s,"amount": a,"price": p})#сохраняем словарь

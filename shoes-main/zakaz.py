@@ -46,7 +46,7 @@ class Zakaz(QWidget):
         if order is not None:
             #если окно ещё не создано - создаём его
             if self.order_window is None:
-                self.order_window = OrderInfo()
+                self.order_window = OrderInfo(self.main)
             self.order_window.show_window(order)
 
     #загрузим список заказов из базы

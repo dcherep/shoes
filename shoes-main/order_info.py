@@ -37,11 +37,23 @@ class OrderInfo(QWidget):
 
         self.ui.pushButton.clicked.connect(self.close)
         self.ui.pushButton_2.clicked.connect(self.add_tovar)
-        #self.ui.pushButton_3.clicked.connect(self.edit_order)
+        self.ui.pushButton_3.clicked.connect(self.save_order)
+
+    #сохранить изменение в заказе
+    def save_order(self):
+        # загружаем актуальный список заказов из базы
+        self.main.zakaz_window.load_orders()
+        self.main.zakaz_window.show()
+        self.close()
 
     #добавить товар в заказ
     def add_tovar(self):
-        self.main.add_tovar(self.current_order)
+        self.main.order_for_tovar = self.current_order
+        # скрываем окно списка заказов
+        if self.main.zakaz_window is not None:
+            self.main.zakaz_window.hide()
+        # открываем главное окно для выбора товара
+        self.main.show()
         self.close()
 
 
