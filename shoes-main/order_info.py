@@ -1,4 +1,4 @@
-from PySide6.QtWidgets import QWidget,QMessageBox,QHeaderView,QTableView
+from PySide6.QtWidgets import QWidget,QMessageBox,QHeaderView,QTableView,QComboBox,QSpinBox,QPushButton
 from PySide6.QtUiTools import QUiLoader
 from PySide6.QtGui import QPixmap,QIcon,QStandardItemModel, QStandardItem
 from sqlalchemy.orm import Session
@@ -27,7 +27,7 @@ class OrderInfo(QWidget):
 
 
         self.model = QStandardItemModel()
-        self.model.setHorizontalHeaderLabels(["Товар","Размер","Количество","Цена"])
+        self.model.setHorizontalHeaderLabels(["ID","Товар","Размер","Количество","Цена"])
         self.ui.tableView.setModel(self.model)
 
 
@@ -65,14 +65,13 @@ class OrderInfo(QWidget):
 
             for o_i in orders_items:
                 #создаем ячейки таблицы
-                #id=QStandardItem(str(o_i.id))
-                #id.setData(o_i, 256)
-
+                id=QStandardItem(str(o_i.id))
+                id.setData(o_i, 256)
                 tovar = QStandardItem(str(o_i.tovar))
                 size=QStandardItem(str(o_i.size))
                 amount=QStandardItem(o_i.amount)
                 price=QStandardItem(f"{float(o_i.price)}")
-                self.model.appendRow([tovar,size,amount,price])
+                self.model.appendRow([id,tovar,size,amount,price])
 
 
 
@@ -83,6 +82,24 @@ class OrderInfo(QWidget):
             users = db.query(User).all()
             for u in users:
                 self.ui.comboBox.addItem(str(u),u)
+
+
+    def delete(self, tovar):
+        reply = QMessageBox.question(
+            self,
+            "Подтверждение",
+            "Вы уверены, что хотите удалить товар»?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
+        )
+
+        if reply == QMessageBox.StandardButton.Yes:
+            #from sqlalchemy.orm import Session
+            #from models import engine, Tovars
+            with Session(engine) as db:
+                t = db.get(OrdersItems, tovar.id)
+                if t:
+                    db.delete(t)
+                    db.commit()
 
 
     def show_window(self, order):
@@ -96,8 +113,52 @@ class OrderInfo(QWidget):
             if item_user and item_user.id == order.user.id:
                 self.ui.comboBox.setCurrentIndex(i)
                 break
+        #список товаров в заказе
+        self.model.clear()
+        self.model.setHorizontalHeaderLabels(["ID","Товар","Размер","Количество","Цена",""])
+        with Session(engine) as db:
+            order_items = db.query(OrdersItems).filter_by(order_id=order.id).all()
+            for i in order_items:
+                #создаем ячейки таблицы
+                id=QStandardItem(str(i.id))
+                #сохраняем сам объект заказа в первую ячейку (удобно при клике)
+                id.setData(i,256)
+                tovar= QStandardItem(i.tovar.name)
+                #цена
+                price=QStandardItem(f"{float(i.price)}")
+                self.model.appendRow([id,tovar,QStandardItem(), QStandardItem(), price])
 
-        self.load_orders_item(order)
+                #size= QStandardItem(i.size.name)
+                #amount=QStandardItem(str(i.amount))
+                #price=QStandardItem(f"{float(i.price)}")
+
+
+                combo=QComboBox(self)
+                #получим все размеры для этого товара (со склада)
+                sizes=db.query(TovarItems).filter_by(tovar_id=i.tovar_id).all()
+                for s in sizes:
+                    combo.addItem(s.size.name, s.size)
+                    #если это нужный размер - выберем его
+                    if s.size.id == i.size.id:
+                        combo.setCurrentIndex(combo.count() - 1)
+                #кол-во
+                spinbox= QSpinBox(self)
+                spinbox.setValue(i.amount)
+
+                #кнопка удаление
+                but_del=QPushButton("Удалить")
+                but_del.clicked.connect(self.delete)
+
+                #вставляем виджет в ячейку
+                row = self.model.rowCount() - 1
+                index= self.model.index(row,2)
+                index2=self.model.index(row,3)
+                index3=self.model.index(row,5)
+                self.ui.tableView.setIndexWidget(index, combo)
+                self.ui.tableView.setIndexWidget(index2, spinbox)
+                self.ui.tableView.setIndexWidget(index3, but_del)
+
+        # self.load_orders_item(order)
         #покажем окно "модально"
         self.setWindowFlag(Qt.Window)
         self.setWindowModality(Qt.ApplicationModal)
