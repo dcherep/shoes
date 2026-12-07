@@ -33,9 +33,21 @@ class Zakaz(QWidget):
 
         self.load_orders()
         self.ui.pushButton.clicked.connect(self.close)
-        #self.ui.pushButton_2.clicked.connect(self.add_order)
+        self.ui.pushButton_2.clicked.connect(self.add_order)
 
-    #def add_order(self):
+    def add_order(self):
+        with Session(engine) as db:
+            new_order = Orders(date=date.today(), user_id=self.main.user.id)
+            db.add(new_order)
+            db.commit()
+            db.refresh(new_order)
+
+        self.load_orders()
+        if self.order_window is None:
+            self.order_window = OrderInfo(self.main)
+        self.order_window.show_window(new_order)
+
+
 
     def order_clicked(self, index):
         #переходим к ячейке первого столбца (индекс 0) в выбранной строке,

@@ -84,22 +84,23 @@ class OrderInfo(QWidget):
                 self.ui.comboBox.addItem(str(u),u)
 
 
-    def delete(self, tovar):
+    def delete(self):
+        btn = self.sender()
         reply = QMessageBox.question(
             self,
             "Подтверждение",
-            "Вы уверены, что хотите удалить товар»?",
+            "Вы уверены, что хотите удалить товар?",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
         )
 
         if reply == QMessageBox.StandardButton.Yes:
-            #from sqlalchemy.orm import Session
-            #from models import engine, Tovars
             with Session(engine) as db:
-                t = db.get(OrdersItems, tovar.id)
-                if t:
-                    db.delete(t)
+                item = db.get(OrdersItems, btn.item_id)
+                if item:
+                    db.delete(item)
                     db.commit()
+
+            self.show_window(self.current_order)
 
 
     def show_window(self, order):
@@ -147,6 +148,7 @@ class OrderInfo(QWidget):
 
                 #кнопка удаление
                 but_del=QPushButton("Удалить")
+                but_del.item_id = i.id
                 but_del.clicked.connect(self.delete)
 
                 #вставляем виджет в ячейку
