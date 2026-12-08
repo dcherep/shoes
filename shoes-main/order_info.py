@@ -18,11 +18,12 @@ class OrderInfo(QWidget):
         #логотип фирмы загружаем
         self.setWindowIcon(QIcon('Чудо Обувь.ico'))
         self.main=main_window
+        self.order = None
         self.load_users()
 
 
         self.model = QStandardItemModel()
-        self.model.setHorizontalHeaderLabels(["ID","Товар","Размер","Количество"])
+        self.model.setHorizontalHeaderLabels(["ID","Товар","Размер","Количество","Цена",""])
         self.ui.tableView.setModel(self.model)
 
         self.ui.tableView.setSelectionBehavior(QTableView.SelectionBehavior.SelectRows)
@@ -36,28 +37,33 @@ class OrderInfo(QWidget):
     def save_order(self):
         for row in range(self.model.rowCount()):
             id_item = self.model.item(row,0)
+
+            size_index=self.model.index(row,2)
+            #перебираем таблицу с товарами
+            combo = self.ui.tableView.indexWidget(size_index)
+            size=combo.currentData()
+            count_index = self.model.index(row,3)
+            spin=self.ui.tableView.indexWidget(count_index)
+            count=spin.value()
+
             if id_item is not None and id_item.text():
                 id = int(id_item.text())
-                size_index=self.model.index(row,2)
-                #перебираем таблицу с товарами
-                combo = self.ui.tableView.indexWidget(size_index)
-                size=combo.currentData()
-                count_index = self.model.index(row,3)
-                spin=self.ui.tableView.indexWidget(count_index)
-                count=spin.value()
+
                 #обновим объект
                 with Session(engine) as db:
                     order_item=db.query(OrdersItems).get(id)
                     order_item.size_id = size.id
-                    order_item.amount = amount
+                    order_item.amount = count
                     db.add(order_item)
                     db.commit()
             else:
-                name_item=self.model.item(row,1)
-                tovar=name_item.data(256)
-                new_order_item=OrdersItems(tovar_id=tovar.id,size_id=size.id,amount=amount)
-                db.add(new_order_item)
-                db.commit()
+                tovar=self.model.item(row,1).data(256)
+
+                # order_id=self.model.item(row,0).data(256)
+                with Session(engine) as db:
+                    new_order_item=OrdersItems(order_id=self.order.id,tovar_id=tovar.id,size_id=size.id,amount=count,price=tovar.price)
+                    db.add(new_order_item)
+                    db.commit()
 
 
             print('объект обновлен')
@@ -70,8 +76,9 @@ class OrderInfo(QWidget):
         #создаем ячейки таблицы
         id=QStandardItem()
         product= QStandardItem(tovar.name)
-        #price=QStandardItem(f"{float(tovar.price)}")
-        self.model.appendRow([id,product,QStandardItem(), QStandardItem()])
+        product.setData(tovar,256)
+        price=QStandardItem(f"{float(tovar.price)}")
+        self.model.appendRow([id,product,QStandardItem(), QStandardItem(),price])
 
         combo=QComboBox(self)
         #получим все размеры для этого товара (со склада)
@@ -120,6 +127,7 @@ class OrderInfo(QWidget):
                 self.ui.comboBox.addItem(str(u),u)
 
     def show_window(self, order):
+        self.order = order
         #выводим данные заказа
         self.ui.label.setText(f'Заказ № {order.id}')
         self.ui.dateEdit.setDate(order.date)
@@ -131,7 +139,7 @@ class OrderInfo(QWidget):
                 break
         #список товаров в заказе
         self.model.clear()
-        self.model.setHorizontalHeaderLabels(["ID","Товар","Размер","Количество",""])
+        self.model.setHorizontalHeaderLabels(["ID","Товар","Размер","Количество","Цена",""])
         with Session(engine) as db:
             order_items = db.query(OrdersItems).filter_by(order_id=order.id).all()
             for i in order_items:
@@ -141,13 +149,8 @@ class OrderInfo(QWidget):
                 id.setData(i,256)
                 tovar= QStandardItem(i.tovar.name)
                 #цена
-                #price=QStandardItem(f"{float(i.price)}")
-                self.model.appendRow([id,tovar])
-
-                #size= QStandardItem(i.size.name)
-                #amount=QStandardItem(str(i.amount))
-                #price=QStandardItem(f"{float(i.price)}")
-
+                price=QStandardItem(f"{float(i.price)}")
+                self.model.appendRow([id,tovar,QStandardItem(), QStandardItem(),price])
 
                 combo=QComboBox(self)
                 #получим все размеры для этого товара (со склада)

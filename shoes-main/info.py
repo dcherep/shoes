@@ -18,6 +18,7 @@ class Info(QWidget):
         self.setWindowTitle('Карточка товара')
         #логотип фирмы загружаем
         self.setWindowIcon(QIcon('Чудо Обувь.ico'))
+        self.tovar = None
 
         self.ui.pushButton.clicked.connect(self.close)
         self.ui.pushButton_2.clicked.connect(self.close)

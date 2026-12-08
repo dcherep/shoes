@@ -21,6 +21,7 @@ class Zakaz(QWidget):
         #логотип фирмы загружаем
         self.setWindowIcon(QIcon('Чудо Обувь.ico'))
         self.order_window = None
+        self.orders = None
 
         #создаем модель  и привязываем ее к QTableView
         self.model = QStandardItemModel()
@@ -35,18 +36,20 @@ class Zakaz(QWidget):
         self.ui.pushButton.clicked.connect(self.close)
         self.ui.pushButton_2.clicked.connect(self.add_order)
 
+    #добавить новый заказ
     def add_order(self):
         with Session(engine) as db:
-            new_order = Orders(date=date.today(), user_id=self.main.user.id)
+            new_order = Orders(date=date.today(), user_id=user.id)
             db.add(new_order)
             db.commit()
             db.refresh(new_order)
-
         self.load_orders()
+
         if self.order_window is None:
             self.order_window = OrderInfo(self.main)
         self.order_window.show_window(new_order)
 
+        self.load_orders()
 
 
     def order_clicked(self, index):
