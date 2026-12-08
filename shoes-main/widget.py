@@ -25,7 +25,9 @@ class Widget(QWidget):
         self.setWindowTitle('Обувной магазин')
         #создаем таблицы если их еще нет
         create()
-        self.order_for_tovar = None
+        #режим главное окно, или окно для выбора товара
+        self.is_main=True
+
 
         #загружаем товары
         self.load_tovars()
@@ -92,7 +94,7 @@ class Widget(QWidget):
         #если окно ещё не создано - создаём его
         if self.zakaz_window is None:
             self.zakaz_window = Zakaz(self)
-        self.zakaz_window.load_orders()
+
         self.zakaz_window.show()
 
 
@@ -130,32 +132,23 @@ class Widget(QWidget):
         self.model.clear()
 
     def show_info(self,item):
-        #если окно ещё не создано - создаём его
-        if self.info_window is None:
-            self.info_window = Info()
-            self.info_window.add.connect(self.add_tovar)
-
+        #получим товар по которому нажали
         tovar = self.ui.listWidget.itemWidget(item)
-        if tovar:
+        #это главная страница
+        if self.is_main == True:
+            #если окно ещё не создано - создаём его
+            if self.info_window is None:
+                self.info_window = Info()
+                self.info_window.add.connect(self.add_tovar)
+            #показываем карточку товара
             self.info_window.show_info(tovar.tovars, self.user)
+        else: #пришли со страницы заказа
+            self.zakaz_window.order_window.add(tovar.tovars)
+            #вернем метку обратно
+            self.is_main+True
 
 
     def add_tovar(self, t, s, a,p):
-        if self.order_for_tovar is not None:
-            with Session(engine) as db:
-                db.add(OrdersItems(order_id=self.order_for_tovar.id,tovar_id=t.id,size_id=s.id,amount=a,price=p))
-                tovar_item = db.query(TovarItems).filter_by(tovar_id=t.id, size_id=s.id).first()
-                # уменьшаем количество товара на складе
-                tovar_item.amount -= a
-                db.add(tovar_item)
-                db.commit()
-            #режим добавления товара в заказ
-            order = self.order_for_tovar
-            #отключение режима
-            self.order_for_tovar = None
-            QMessageBox.information(self, 'Успех', 'Товар добавлен в заказ')
-            self.zakaz_window.order_window.show_window(order)
-            return
         item = QStandardItem(t.name)
         item.setData({"tovar": t, "size":s,"amount": a,"price": p})#сохраняем словарь
         self.model.appendRow(item)
