@@ -145,7 +145,7 @@ class Widget(QWidget):
         else: #пришли со страницы заказа
             self.zakaz_window.order_window.add(tovar.tovars)
             #вернем метку обратно
-            self.is_main+True
+            self.is_main=True
 
 
     def add_tovar(self, t, s, a,p):

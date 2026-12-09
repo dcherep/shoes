@@ -8,7 +8,7 @@ from info import Info
 
 
 class OrderInfo(QWidget):
-    def __init__(self,main_window, parent=None):
+    def __init__(self,main_window,zakaz_window=None, parent=None):
         super().__init__(parent)
         #загружаем UI
         loader = QUiLoader()
@@ -19,6 +19,7 @@ class OrderInfo(QWidget):
         self.setWindowIcon(QIcon('Чудо Обувь.ico'))
         self.main=main_window
         self.order = None
+        self.zakaz = zakaz_window
         self.load_users()
 
 
@@ -35,6 +36,15 @@ class OrderInfo(QWidget):
 
     #сохранить изменение в заказе
     def save_order(self):
+        user = self.ui.comboBox.currentData()
+        date = self.ui.dateEdit.date().toPython()
+        with Session(engine) as db:
+            db_order = db.query(Orders).get(self.order.id)
+            if db_order and user:
+                db_order.user_id = user.id
+                db_order.date = date
+                db.commit()
+
         for row in range(self.model.rowCount()):
             id_item = self.model.item(row,0)
 
@@ -67,8 +77,28 @@ class OrderInfo(QWidget):
 
 
             print('объект обновлен')
+            if self.zakaz:
+                self.zakaz.load_orders()
 
         self.close()
+    #удаление товара
+    def delete_item(self):
+        but_del = self.sender()
+        reply = QMessageBox.question(
+            self, "Подтверждение", "Удалить товар из заказа?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
+        )
+        if reply != QMessageBox.StandardButton.Yes:
+            return
+        
+        row = self.ui.tableView.indexAt(but_del.pos()).row()
+        if but_del.item_id:
+            with Session(engine) as db:
+                item = db.query(OrdersItems).get(but_del.item_id)
+                if item:
+                    db.delete(item)
+                    db.commit()
+        self.model.removeRow(row)
 
 
     #само добавления товара
@@ -78,7 +108,7 @@ class OrderInfo(QWidget):
         product= QStandardItem(tovar.name)
         product.setData(tovar,256)
         price=QStandardItem(f"{float(tovar.price)}")
-        self.model.appendRow([id,product,QStandardItem(), QStandardItem(),price])
+        self.model.appendRow([id,product,QStandardItem(), QStandardItem(),price,QStandardItem()])
 
         combo=QComboBox(self)
         #получим все размеры для этого товара (со склада)
@@ -92,18 +122,18 @@ class OrderInfo(QWidget):
         spinbox.setValue(1)
 
         #кнопка удаление
-        #but_del=QPushButton("Удалить")
-        #but_del.item_id = id
-        #but_del.clicked.connect(self.delete)
+        but_del = QPushButton("Удалить")
+        but_del.item_id =  None
+        but_del.clicked.connect(self.delete_item)
 
         #вставляем виджет в ячейку
         row = self.model.rowCount() - 1
         index= self.model.index(row,2)
         index2=self.model.index(row,3)
-        #index3=self.model.index(row,5)
+        index3=self.model.index(row,5)
         self.ui.tableView.setIndexWidget(index, combo)
         self.ui.tableView.setIndexWidget(index2, spinbox)
-        #self.ui.tableView.setIndexWidget(index3, but_del)
+        self.ui.tableView.setIndexWidget(index3, but_del)
 
         #покажем окно "модально"
         self.setWindowFlag(Qt.Window)
@@ -150,7 +180,7 @@ class OrderInfo(QWidget):
                 tovar= QStandardItem(i.tovar.name)
                 #цена
                 price=QStandardItem(f"{float(i.price)}")
-                self.model.appendRow([id,tovar,QStandardItem(), QStandardItem(),price])
+                self.model.appendRow([id,tovar,QStandardItem(), QStandardItem(),price,QStandardItem()])
 
                 combo=QComboBox(self)
                 #получим все размеры для этого товара (со склада)
@@ -165,18 +195,18 @@ class OrderInfo(QWidget):
                 spinbox.setValue(i.amount)
 
                 #кнопка удаление
-                #but_del=QPushButton("Удалить")
-                #but_del.item_id = i.id
-               # but_del.clicked.connect(self.delete)
+                but_del = QPushButton("Удалить")
+                but_del.item_id = i.id if i else None
+                but_del.clicked.connect(self.delete_item)
 
                 #вставляем виджет в ячейку
                 row = self.model.rowCount() - 1
                 index= self.model.index(row,2)
                 index2=self.model.index(row,3)
-                #index3=self.model.index(row,4)
+                index3=self.model.index(row,5)
                 self.ui.tableView.setIndexWidget(index, combo)
                 self.ui.tableView.setIndexWidget(index2, spinbox)
-                #self.ui.tableView.setIndexWidget(index3, but_del)
+                self.ui.tableView.setIndexWidget(index3, but_del)
 
         #покажем окно "модально"
         self.setWindowFlag(Qt.Window)
