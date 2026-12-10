@@ -64,8 +64,7 @@ class Zakaz(QWidget):
         with Session(engine) as db:
             db.query(OrdersItems).filter_by(order_id=but_del.order_id).delete()
             order = db.query(Orders).get(but_del.order_id)
-            if order:
-                db.delete(order)
+            db.delete(order)
             db.commit()
         self.load_orders()
 

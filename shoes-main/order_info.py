@@ -35,7 +35,7 @@ class OrderInfo(QWidget):
         self.ui.pushButton_3.clicked.connect(self.save_order)
 
     #сохранить изменение в заказе
-    def save_order(self):
+    def save_order(self,tovar):
         user = self.ui.comboBox.currentData()
         date = self.ui.dateEdit.date().toPython()
         with Session(engine) as db:
@@ -56,6 +56,7 @@ class OrderInfo(QWidget):
             spin=self.ui.tableView.indexWidget(count_index)
             count=spin.value()
 
+
             if id_item is not None and id_item.text():
                 id = int(id_item.text())
 
@@ -74,15 +75,20 @@ class OrderInfo(QWidget):
                     new_order_item=OrdersItems(order_id=self.order.id,tovar_id=tovar.id,size_id=size.id,amount=count,price=tovar.price)
                     db.add(new_order_item)
                     db.commit()
-
+                with Session(engine) as db:
+                    item=db.query(TovarItems).filter_by(tovar_id=tovar.id).first()
+                    item.amount -= count
+                    db.commit()
+                    self.main.load_tovars()
 
             print('объект обновлен')
             if self.zakaz:
                 self.zakaz.load_orders()
 
         self.close()
+
     #удаление товара
-    def delete_item(self):
+    def delete_item(self,tovar):
         but_del = self.sender()
         reply = QMessageBox.question(
             self, "Подтверждение", "Удалить товар из заказа?",
@@ -90,16 +96,20 @@ class OrderInfo(QWidget):
         )
         if reply != QMessageBox.StandardButton.Yes:
             return
-        
-        row = self.ui.tableView.indexAt(but_del.pos()).row()
+        #count_index = self.model.index(row,3)
+        #spin=self.ui.tableView.indexWidget(count_index)
+        #count=spin.value()
         if but_del.item_id:
             with Session(engine) as db:
                 item = db.query(OrdersItems).get(but_del.item_id)
-                if item:
-                    db.delete(item)
-                    db.commit()
-        self.model.removeRow(row)
+                db.delete(item)
+                db.commit()
 
+            with Session(engine) as db:
+                item = db.query(TovarItems).filter_by(tovar_id=tovar.id).first()
+                #item.amount += count
+                db.add(item)
+                db.commit()
 
     #само добавления товара
     def add(self, tovar):
